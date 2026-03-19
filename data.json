@@ -1,0 +1,27 @@
+{
+  "nuclear_time_series": [
+    {"year": 2008, "annual_spent_fuel_discharged_mtu": 2338.0, "cumulative_spent_fuel_mtu": 59851.9},
+    {"year": 2009, "annual_spent_fuel_discharged_mtu": 2389.7, "cumulative_spent_fuel_mtu": 62241.6},
+    {"year": 2010, "annual_spent_fuel_discharged_mtu": 2062.6, "cumulative_spent_fuel_mtu": 64304.2},
+    {"year": 2011, "annual_spent_fuel_discharged_mtu": 2313.7, "cumulative_spent_fuel_mtu": 66617.9},
+    {"year": 2012, "annual_spent_fuel_discharged_mtu": 2410.8, "cumulative_spent_fuel_mtu": 69028.7},
+    {"year": 2013, "annual_spent_fuel_discharged_mtu": 1940.7, "cumulative_spent_fuel_mtu": 70969.4},
+    {"year": 2014, "annual_spent_fuel_discharged_mtu": 2339.4, "cumulative_spent_fuel_mtu": 73308.8},
+    {"year": 2015, "annual_spent_fuel_discharged_mtu": 2272.5, "cumulative_spent_fuel_mtu": 75581.3},
+    {"year": 2016, "annual_spent_fuel_discharged_mtu": 1969.2, "cumulative_spent_fuel_mtu": 77550.5},
+    {"year": 2017, "annual_spent_fuel_discharged_mtu": 2274.6, "cumulative_spent_fuel_mtu": 79825.1}
+  ],
+  "comparison_summary": [
+    {"technology": "Nuclear", "metric": "permanent_disposal_facility_available", "value": 0, "unit": "boolean", "label": "No permanent U.S. disposal facility"},
+    {"technology": "Solar", "metric": "projected_eol_waste_2030_low", "value": 1.7, "unit": "million_tonnes"},
+    {"technology": "Solar", "metric": "projected_eol_waste_2030_high", "value": 8.0, "unit": "million_tonnes"},
+    {"technology": "Solar", "metric": "projected_eol_waste_2050_low", "value": 60, "unit": "million_tonnes"},
+    {"technology": "Solar", "metric": "projected_eol_waste_2050_high", "value": 78, "unit": "million_tonnes"},
+    {"technology": "Solar", "metric": "typical_lifespan_low", "value": 25, "unit": "years"},
+    {"technology": "Solar", "metric": "typical_lifespan_high", "value": 30, "unit": "years"},
+    {"technology": "Wind", "metric": "projected_us_blade_waste_2050", "value": 2.2, "unit": "million_tons"},
+    {"technology": "Wind", "metric": "decommissioned_blades_to_landfill_without_policy_change", "value": 78, "unit": "percent"},
+    {"technology": "Wind", "metric": "recyclable_turbine_mass_low", "value": 85, "unit": "percent"},
+    {"technology": "Wind", "metric": "recyclable_turbine_mass_high", "value": 90, "unit": "percent"}
+  ]
+}

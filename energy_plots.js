@@ -1,164 +1,252 @@
-const sfData = [
-  {year:2008, annual:2338.0, cumulative:59851.9},
-  {year:2009, annual:2389.7, cumulative:62241.6},
-  {year:2010, annual:2062.6, cumulative:64304.2},
-  {year:2011, annual:2313.7, cumulative:66617.9},
-  {year:2012, annual:2410.8, cumulative:69028.7},
-  {year:2013, annual:1940.7, cumulative:70969.4},
-  {year:2014, annual:2339.4, cumulative:73308.8},
-  {year:2015, annual:2272.5, cumulative:75581.3},
-  {year:2016, annual:1969.2, cumulative:77550.5},
-  {year:2017, annual:2274.6, cumulative:79825.1}
+
+// Data definition
+const nuclearData = [
+  {year: 2008, annual: 2338.0, cumulative: 59851.9},
+  {year: 2009, annual: 2389.7, cumulative: 62241.6},
+  {year: 2010, annual: 2062.6, cumulative: 64304.2},
+  {year: 2011, annual: 2313.7, cumulative: 66617.9},
+  {year: 2012, annual: 2410.8, cumulative: 69028.7},
+  {year: 2013, annual: 1940.7, cumulative: 70969.4},
+  {year: 2014, annual: 2339.4, cumulative: 73308.8},
+  {year: 2015, annual: 2272.5, cumulative: 75581.3},
+  {year: 2016, annual: 1969.2, cumulative: 77550.5},
+  {year: 2017, annual: 2274.6, cumulative: 79825.1}
 ];
 
 const lcoeBase = [
-  {tech:'Utility Solar PV', min:38, max:78},
-  {tech:'Onshore Wind', min:37, max:86},
-  {tech:'Offshore Wind', min:70, max:157},
-  {tech:'U.S. Nuclear', min:141, max:220}
-].map(d => ({...d, mid:(d.min+d.max)/2, spread:d.max-d.min}));
+  {tech: "Utility Solar PV", min: 38, max: 78},
+  {tech: "Onshore Wind", min: 37, max: 86},
+  {tech: "Offshore Wind", min: 70, max: 157},
+  {tech: "U.S. Nuclear", min: 141, max: 220}
+].map(d => ({...d, mid: (d.min + d.max) / 2}));
 
-function linePath(points) {
-  return points.map((p, i) => `${i===0?'M':'L'} ${p[0]} ${p[1]}`).join(' ');
-}
-function fmt(n){ return '$' + n; }
-
-function renderSpentFuel(mode='both') {
-  const svg = document.getElementById('spentFuel');
-  if (!svg) return;
-  svg.innerHTML = '';
-  const W=1100,H=560,m={t:60,r:100,b:80,l:100};
-  const cw=W-m.l-m.r, ch=H-m.t-m.b;
-  const years = sfData.map(d=>d.year);
-  const x = i => m.l + i*(cw/(sfData.length-1));
-  const yA = v => m.t + ch - (v/2800)*ch;
-  const yC = v => m.t + ch - ((v-56000)/(83000-56000))*ch;
-
-  // Title moved to HTML or styled better here
-  svg.insertAdjacentHTML('beforeend', `<text x="${W/2}" y="30" text-anchor="middle" font-size="28" font-weight="700" fill="#111827">U.S. Spent Nuclear Fuel Accumulation</text>`);
-  svg.insertAdjacentHTML('beforeend', `<text x="${W/2}" y="55" text-anchor="middle" font-size="16" fill="#6b7280">Bars: Annual Discharged (MTU) | Line: Cumulative Inventory (MTU)</text>`);
-
-  for(let i=0;i<=5;i++){
-    const y = m.t + (ch/5)*i;
-    svg.insertAdjacentHTML('beforeend', `<line x1="${m.l}" y1="${y}" x2="${W-m.r}" y2="${y}" stroke="#f3f4f6" stroke-width="1"/>`);
+const comparisonData = {
+  nuclear: {
+    label: "Nuclear",
+    difficulty: "Highest: Radioactive hazard requires 10,000+ year secure isolation.",
+    eol: "Steady accumulation. No active national permanent repository in the U.S.",
+    metrics: ["Radioactive hazard", "10,000+ year isolation"],
+    color: "#1e40af"
+  },
+  solar: {
+    label: "Solar PV",
+    difficulty: "High Volume: Massive panel waste at end of 25-30 year lifespan.",
+    eol: "1.7-8M tonnes by 2030; grows to 60-78M tonnes by 2050 globally.",
+    metrics: ["25-30 year lifespan", "60-78M tonnes by 2050"],
+    color: "#f59e0b"
+  },
+  wind: {
+    label: "Wind",
+    difficulty: "Composite Challenge: Turbine blades are made of difficult-to-recycle thermosets.",
+    eol: "2.2M tons blade waste by 2050. ~78% of blades landfilled without policy.",
+    metrics: ["85-90% mass recyclable", "78% blades landfilled"],
+    color: "#10b981"
   }
+};
 
-  years.forEach((yr,i)=>{
-    svg.insertAdjacentHTML('beforeend', `<text x="${x(i)}" y="${H-45}" text-anchor="middle" font-size="14" fill="#4b5563">${yr}</text>`);
+// Render Waste Chart using D3
+function renderWasteChart(view = "Accumulation") {
+  const container = d3.select("#spentFuel");
+  container.selectAll("*").remove();
+
+  const width = 1100, height = 560;
+  // Adjusted margins to prevent label/title overlaps
+  const margin = {top: 100, right: 440, bottom: 80, left: 100};
+  const iW = width - margin.left - margin.right;
+  const iH = height - margin.top - margin.bottom;
+
+  const svg = container
+    .attr("viewBox", `0 0 ${width} ${height}`)
+    .append("g")
+    .attr("transform", `translate(${margin.left}, ${margin.top})`);
+
+  // Title - repositioned higher
+  svg.append("text")
+    .attr("x", iW / 2)
+    .attr("y", -60)
+    .attr("text-anchor", "middle")
+    .attr("font-size", "22px")
+    .attr("font-weight", "800")
+    .attr("fill", "#111827")
+    .text("Waste Challenges: Accumulation vs End-of-Life Burden");
+
+  // Scales
+  const x = d3.scalePoint()
+    .domain(nuclearData.map(d => d.year))
+    .range([0, iW]);
+
+  const ySum = d3.scaleLinear()
+    .domain([50000, 85000]) // Scaled domain
+    .range([iH, 0]);
+
+  const yAnnual = d3.scaleLinear()
+    .domain([0, 3000])
+    .range([iH, 0]);
+
+  // Visual Grid
+  svg.append("g")
+    .attr("stroke", "#f1f5f9")
+    .call(d3.axisLeft(ySum).ticks(5).tickSize(-iW).tickFormat(""));
+
+  // Bars (Annual) - Thinner and Muted
+  svg.selectAll(".bar")
+    .data(nuclearData)
+    .enter().append("rect")
+    .attr("x", d => x(d.year) - 12)
+    .attr("y", d => yAnnual(d.annual))
+    .attr("width", 24)
+    .attr("height", d => iH - yAnnual(d.annual))
+    .attr("fill", "#cbd5e1")
+    .attr("opacity", 0.3)
+    .attr("rx", 2);
+
+  // Line (Cumulative) - Blue
+  const line = d3.line()
+    .x(d => x(d.year))
+    .y(d => ySum(d.cumulative));
+
+  svg.append("path")
+    .datum(nuclearData)
+    .attr("fill", "none")
+    .attr("stroke", "#1e40af")
+    .attr("stroke-width", 3.5)
+    .attr("d", line);
+
+  // Dots
+  svg.selectAll(".dot")
+    .data(nuclearData)
+    .enter().append("circle")
+    .attr("cx", d => x(d.year))
+    .attr("cy", d => ySum(d.cumulative))
+    .attr("r", 4.5)
+    .attr("fill", "#1e40af")
+    .attr("stroke", "white")
+    .attr("stroke-width", 2);
+
+  // Axes
+  svg.append("g")
+    .attr("transform", `translate(0, ${iH})`)
+    .call(d3.axisBottom(x))
+    .selectAll("text")
+    .attr("color", "#64748b");
+
+  svg.append("g")
+    .call(d3.axisLeft(ySum).ticks(5).tickFormat(d => d.toLocaleString()))
+    .selectAll("text")
+    .attr("color", "#64748b");
+
+  // Axis Labels
+  svg.append("text")
+    .attr("transform", "rotate(-90)")
+    .attr("y", -60)
+    .attr("x", -iH/2)
+    .attr("text-anchor", "middle")
+    .attr("fill", "#64748b")
+    .attr("font-size", "12px")
+    .text("Cumulative Inventory (MTU)");
+
+  // Annotation Badge - Repositioned to avoid overlap with line
+  const last = nuclearData[nuclearData.length - 1];
+  const badge = svg.append("g").attr("transform", `translate(${x(last.year) - 140}, ${ySum(last.cumulative) - 60})`);
+  badge.append("rect").attr("width", 120).attr("height", 36).attr("rx", 6).attr("fill", "#1e40af");
+  badge.append("text").attr("x", 60).attr("y", 16).attr("text-anchor", "middle").attr("fill", "white").attr("font-size", "11px").attr("font-weight", "bold").text("79,825.1 MTU");
+  badge.append("text").attr("x", 60).attr("y", 28).attr("text-anchor", "middle").attr("fill", "white").attr("font-size", "10px").text("2017 Total");
+
+  // Warning Badge
+  const warn = svg.append("g").attr("transform", "translate(10, -35)");
+  warn.append("rect").attr("width", 200).attr("height", 24).attr("rx", 12).attr("fill", "#fef2f2").attr("stroke", "#fee2e2");
+  warn.append("text").attr("x", 100).attr("y", 16).attr("text-anchor", "middle").attr("fill", "#b91c1c").attr("font-size", "11px").attr("font-weight", "600").text("No permanent U.S. disposal facility");
+
+  // Right Side Information Panel
+  const panel = svg.append("g").attr("transform", `translate(${iW + 60}, 0)`);
+  panel.append("rect").attr("width", 340).attr("height", iH).attr("rx", 12).attr("fill", "#f8fafc").attr("stroke", "#f1f5f9");
+  
+  const titleMap = { "Accumulation": "Accumulation Data", "End-of-life burden": "Waste Burden", "difficulty": "Complex Handling" };
+  panel.append("text").attr("x", 20).attr("y", 30).attr("font-size", "16px").attr("font-weight", "800").attr("fill", "#334155").text(titleMap[view] || "Details");
+
+  ["nuclear", "solar", "wind"].forEach((key, i) => {
+    const d = comparisonData[key];
+    const card = panel.append("g").attr("transform", `translate(15, ${50 + i * 110})`);
+    const isActive = (key==="nuclear" && view.includes("Accumulation")) || (key!=="nuclear" && !view.includes("Accumulation"));
+    
+    card.append("rect").attr("width", 310).attr("height", 100).attr("rx", 8).attr("fill", "white").attr("stroke", isActive ? d.color : "#e2e8f0").attr("stroke-width", isActive ? 2 : 1).style("filter", "drop-shadow(0 1px 2px rgb(0 0 0 / 0.05))");
+    card.append("text").attr("x", 15).attr("y", 22).attr("font-size", "14px").attr("font-weight", "700").attr("fill", d.color).text(d.label);
+    
+    const txt = view.includes("difficulty") ? d.difficulty : d.eol;
+    card.append("foreignObject").attr("x", 15).attr("y", 32).attr("width", 280).attr("height", 60)
+      .append("xhtml:div").attr("class", "card-text").style("font-size", "12px").style("color", "#475569").style("line-height", "1.4").style("font-family", "Inter, sans-serif").html(txt);
   });
-  svg.insertAdjacentHTML('beforeend', `<text x="${W/2}" y="${H-15}" text-anchor="middle" font-size="16" font-weight="600" fill="#374151">Year</text>`);
-  svg.insertAdjacentHTML('beforeend', `<text x="30" y="${H/2}" text-anchor="middle" font-size="16" font-weight="600" fill="#374151" transform="rotate(-90 30 ${H/2})">Annual (MTU)</text>`);
-  svg.insertAdjacentHTML('beforeend', `<text x="${W-30}" y="${H/2}" text-anchor="middle" font-size="16" font-weight="600" fill="#374151" transform="rotate(90 ${W-30} ${H/2})">Cumulative (MTU)</text>`);
-
-  if (mode !== 'cumulative') {
-    sfData.forEach((d,i)=>{
-      const bw = 50;
-      const h = m.t + ch - yA(d.annual);
-      svg.insertAdjacentHTML('beforeend', `<rect x="${x(i)-bw/2}" y="${yA(d.annual)}" width="${bw}" height="${Math.max(0, h)}" rx="6" fill="#93c5fd" opacity="0.8"/>`);
-    });
-  }
-  if (mode !== 'annual') {
-    const pts = sfData.map((d,i)=>[x(i), yC(d.cumulative)]);
-    svg.insertAdjacentHTML('beforeend', `<path d="${linePath(pts)}" fill="none" stroke="#1e40af" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`);
-    pts.forEach((p,i)=>{
-      svg.insertAdjacentHTML('beforeend', `<circle cx="${p[0]}" cy="${p[1]}" r="6" fill="#1e40af" stroke="white" stroke-width="2"/>`);
-    });
-    
-    const last = pts[pts.length-1];
-    // Moved annotation further left and slightly higher to avoid overlapping the curve and the point
-    const annX = 660;
-    const annY = 100;
-    svg.insertAdjacentHTML('beforeend', `<path d="M ${last[0]} ${last[1]} Q ${last[0]} ${last[1]-80} ${annX+160} ${annY+20}" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,4"/>`);
-    svg.insertAdjacentHTML('beforeend', `<text x="${annX}" y="${annY}" font-size="16" fill="#ef4444" font-weight="700" text-anchor="start">No permanent U.S. disposal</text>`);
-    svg.insertAdjacentHTML('beforeend', `<text x="${annX}" y="${annY+22}" font-size="14" fill="#374151" text-anchor="start">2017 total: 79,825 MTU</text>`);
-  }
 }
 
-function setSF(mode){
-  document.querySelectorAll('.sf-btn').forEach(b=>b.classList.remove('active'));
-  const btnId = mode==='both'?'sf-both':mode==='annual'?'sf-annual':'sf-cum';
-  const btn = document.getElementById(btnId);
-  if(btn) btn.classList.add('active');
-  renderSpentFuel(mode);
+// Render Cost Chart using D3
+function renderCostChart() {
+  const container = d3.select("#lcoe");
+  container.selectAll("*").remove();
+
+  const width = 1100, height = 520;
+  const margin = {top: 80, right: 100, bottom: 80, left: 200};
+  const iW = width - margin.left - margin.right;
+  const iH = height - margin.top - margin.bottom;
+
+  const svg = container
+    .attr("viewBox", `0 0 ${width} ${height}`)
+    .append("g")
+    .attr("transform", `translate(${margin.left}, ${margin.top})`);
+
+  svg.append("text").attr("x", iW/2).attr("y", -45).attr("text-anchor", "middle").attr("font-size", "22px").attr("font-weight", "800").attr("fill", "#111827").text("Energy Generation Cost Comparison ($/MWh)");
+  svg.append("text").attr("x", iW/2).attr("y", -20).attr("text-anchor", "middle").attr("font-size", "14px").attr("fill", "#64748b").text("Unsubsidized LCOE ranges for new generation resources");
+
+  const x = d3.scaleLinear().domain([0, 240]).range([0, iW]);
+  const y = d3.scaleBand().domain(lcoeBase.map(d => d.tech)).range([0, iH]).padding(0.4);
+
+  // Grid
+  svg.append("g").attr("stroke", "#f1f5f9").call(d3.axisBottom(x).ticks(6).tickSize(iH).tickFormat(""));
+
+  // Cost Zone
+  svg.append("rect").attr("x", x(0)).attr("y", 0).attr("width", x(90)).attr("height", iH).attr("fill", "#f0fdf4").attr("rx", 4);
+  svg.append("text").attr("x", x(45)).attr("y", -10).attr("text-anchor", "middle").attr("fill", "#166534").attr("font-size", "11px").attr("font-weight", "700").text("Renewables Zone");
+
+  // Data rows
+  const rows = svg.selectAll(".row").data(lcoeBase).enter().append("g").attr("transform", d => `translate(0, ${y(d.tech)})`);
+
+  rows.append("text").attr("x", -15).attr("y", y.bandwidth()/2 + 5).attr("text-anchor", "end").attr("font-size", "14px").attr("font-weight", "600").attr("fill", "#334155").text(d => d.tech);
+
+  rows.append("line")
+    .attr("x1", d => x(d.min))
+    .attr("x2", d => x(d.max))
+    .attr("y1", y.bandwidth()/2)
+    .attr("y2", y.bandwidth()/2)
+    .attr("stroke", d => d.tech === "U.S. Nuclear" ? "#dc2626" : "#2563eb")
+    .attr("stroke-width", 16)
+    .attr("stroke-linecap", "round")
+    .attr("opacity", 0.9);
+
+  rows.append("text").attr("x", d => x(d.min) - 10).attr("y", y.bandwidth()/2 + 5).attr("text-anchor", "end").attr("font-size", "12px").attr("font-weight", "bold").attr("fill", d => d.tech === "U.S. Nuclear" ? "#991b1b" : "#1e40af").text(d => "$" + d.min);
+  rows.append("text").attr("x", d => x(d.max) + 10).attr("y", y.bandwidth()/2 + 5).attr("font-size", "12px").attr("font-weight", "bold").attr("fill", d => d.tech === "U.S. Nuclear" ? "#991b1b" : "#1e40af").text(d => "$" + d.max);
+
+  rows.append("circle").attr("cx", d => x(d.mid)).attr("cy", y.bandwidth()/2).attr("r", 6).attr("fill", "white").attr("stroke", d => d.tech === "U.S. Nuclear" ? "#dc2626" : "#2563eb").attr("stroke-width", 2.5);
+
+  svg.append("g").attr("transform", `translate(0, ${iH})`).call(d3.axisBottom(x).tickFormat(d => "$" + d));
 }
 
-function renderLCOE(){
-  const svg = document.getElementById('lcoe');
-  if (!svg) return;
-  svg.innerHTML='';
-  const showMid = document.getElementById('showMid').checked;
-  const showBand = document.getElementById('showBand').checked;
-  const sortMode = document.getElementById('sortMode').value;
-  const W=1100,H=520,m={t:70,r:80,b:70,l:200};
-  const cw=W-m.l-m.r, ch=H-m.t-m.b;
-  let data = [...lcoeBase];
-  if(sortMode==='mid') data.sort((a,b)=>a.mid-b.mid);
-  if(sortMode==='max') data.sort((a,b)=>a.max-b.max);
-  if(sortMode==='spread') data.sort((a,b)=>a.spread-b.spread);
-  const x = v => m.l + (v/240)*cw;
-  const yGap = ch/(data.length);
-
-  svg.insertAdjacentHTML('beforeend', `<text x="${W/2}" y="30" text-anchor="middle" font-size="28" font-weight="700" fill="#111827">Energy Generation Cost Comparison</text>`);
-  svg.insertAdjacentHTML('beforeend', `<text x="${W/2}" y="55" text-anchor="middle" font-size="16" fill="#6b7280">Unsubsidized Levelized Cost of Energy (LCOE) in $/MWh</text>`);
-
-  if(showBand){
-    svg.insertAdjacentHTML('beforeend', `<rect x="${x(0)}" y="${m.t}" width="${x(90)-x(0)}" height="${ch}" fill="#ecfdf5" rx="12"/>`);
-    // Moved text label down to avoid overlapping with chart subtitle
-    svg.insertAdjacentHTML('beforeend', `<text x="${(x(0)+x(90))/2}" y="${m.t+20}" text-anchor="middle" font-size="14" font-weight="600" fill="#059669">Competitive Renewables Zone</text>`);
-  }
-
-  for(let tick=0; tick<=240; tick+=40){
-    const tx = x(tick);
-    svg.insertAdjacentHTML('beforeend', `<line x1="${tx}" y1="${m.t}" x2="${tx}" y2="${H-m.b}" stroke="#f3f4f6" stroke-width="1"/>`);
-    svg.insertAdjacentHTML('beforeend', `<text x="${tx}" y="${H-50}" text-anchor="middle" font-size="14" fill="#4b5563">${tick}</text>`);
-  }
-  svg.insertAdjacentHTML('beforeend', `<text x="${W/2}" y="${H-15}" text-anchor="middle" font-size="16" font-weight="600" fill="#374151">LCOE ($/MWh)</text>`);
-
-  data.forEach((d,idx)=>{
-    const y = m.t + yGap*(idx + 0.5);
-    const isNuclear = d.tech==='U.S. Nuclear';
-    const color = isNuclear ? '#dc2626' : '#2563eb';
-    
-    // Track labels
-    svg.insertAdjacentHTML('beforeend', `<text x="${m.l-20}" y="${y+5}" text-anchor="end" font-size="16" font-weight="500" fill="#1f2937">${d.tech}</text>`);
-    
-    // Bar
-    svg.insertAdjacentHTML('beforeend', `<line x1="${x(d.min)}" y1="${y}" x2="${x(d.max)}" y2="${y}" stroke="${color}" stroke-width="14" stroke-linecap="round" opacity="0.9"/>`);
-    
-    // Values
-    svg.insertAdjacentHTML('beforeend', `<text x="${x(d.min)-10}" y="${y+5}" text-anchor="end" font-size="13" font-weight="600" fill="${color}">${fmt(d.min)}</text>`);
-    svg.insertAdjacentHTML('beforeend', `<text x="${x(d.max)+10}" y="${y+5}" text-anchor="start" font-size="13" font-weight="600" fill="${color}">${fmt(d.max)}</text>`);
-    
-    if(showMid){
-      svg.insertAdjacentHTML('beforeend', `<circle cx="${x(d.mid)}" cy="${y}" r="7" fill="white" stroke="${color}" stroke-width="3"/>`);
-      svg.insertAdjacentHTML('beforeend', `<text x="${x(d.mid)}" y="${y-15}" text-anchor="middle" font-size="12" font-weight="700" fill="#374151">${d.mid.toFixed(0)}</text>`);
-    }
-  });
-
-  const nIdx = data.findIndex(d=>d.tech==='U.S. Nuclear');
-  if (nIdx !== -1) {
-    const ny = m.t + yGap*(nIdx + 0.5);
-    svg.insertAdjacentHTML('beforeend', `<path d="M ${x(210)} ${ny-60} L ${x(190)} ${ny-15}" fill="none" stroke="#dc2626" stroke-width="2" marker-end="url(#arrowhead)"/>`);
-    svg.insertAdjacentHTML('beforeend', `<text x="${x(212)}" y="${ny-65}" font-size="14" fill="#dc2626" font-weight="700">Highest Cost Profile</text>`);
-  }
+// Controller Logic
+function setSF(view, el) {
+  d3.selectAll(".sf-btn").classed("active", false);
+  d3.select(el).classed("active", true);
+  renderWasteChart(view);
 }
 
 // Initialization
-window.addEventListener('DOMContentLoaded', () => {
-  const sfBoth = document.getElementById('sf-both');
-  const sfAnnual = document.getElementById('sf-annual');
-  const sfCum = document.getElementById('sf-cum');
-  const showMid = document.getElementById('showMid');
-  const showBand = document.getElementById('showBand');
-  const sortMode = document.getElementById('sortMode');
+window.onload = function() {
+  d3.select("#sf-both").on("click", function() { setSF("Accumulation", this); });
+  d3.select("#sf-annual").on("click", function() { setSF("End-of-life burden", this); });
+  d3.select("#sf-cum").on("click", function() { setSF("difficulty", this); });
 
-  if(sfBoth) sfBoth.onclick = ()=>setSF('both');
-  if(sfAnnual) sfAnnual.onclick = ()=>setSF('annual');
-  if(sfCum) sfCum.onclick = ()=>setSF('cumulative');
-  if(showMid) showMid.onchange = renderLCOE;
-  if(showBand) showBand.onchange = renderLCOE;
-  if(sortMode) sortMode.onchange = renderLCOE;
+  d3.select("#showMid").on("change", renderCostChart);
+  d3.select("#showBand").on("change", renderCostChart);
+  d3.select("#sortMode").on("change", renderCostChart);
 
-  setSF('both');
-  renderLCOE();
-});
+  renderWasteChart();
+  renderCostChart();
+};
+

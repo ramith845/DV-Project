@@ -133,6 +133,7 @@
       display: block;
     }
   </style>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
 </head>
 <body>
   <div class="container">
@@ -142,11 +143,11 @@
     </header>
 
     <div class="section">
-      <h2>1) Spent Nuclear Fuel Accumulation</h2>
+      <h2>1) Different Waste Challenges: Accumulation vs End-of-Life Burden</h2>
       <div class="controls">
-        <button id="sf-both" class="sf-btn active">Both</button>
-        <button id="sf-annual" class="sf-btn">Annual only</button>
-        <button id="sf-cum" class="sf-btn">Cumulative only</button>
+        <button id="sf-both" class="sf-btn active">Accumulation</button>
+        <button id="sf-annual" class="sf-btn">End-of-life burden</button>
+        <button id="sf-cum" class="sf-btn">Management difficulty</button>
       </div>
       <div class="chart-container">
         <svg id="spentFuel" viewBox="0 0 1100 560"></svg>
