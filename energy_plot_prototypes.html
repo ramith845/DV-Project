@@ -132,8 +132,97 @@
       height: 100%;
       display: block;
     }
+
+    .sim-shell {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    .sim-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px;
+      background: #eef2ff;
+      border: 1px solid #dbeafe;
+      border-radius: 12px;
+      align-items: center;
+    }
+
+    .sim-controls .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: white;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      color: #334155;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .sim-controls input[type="range"] {
+      accent-color: #1e40af;
+    }
+
+    .sim-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      max-height: 560px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid #dbeafe;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.16), transparent 40%),
+        radial-gradient(circle at 80% 10%, rgba(16, 185, 129, 0.14), transparent 38%),
+        linear-gradient(180deg, #f8fbff 0%, #eef4fb 60%, #e2e8f0 100%);
+    }
+
+    #wasteCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .sim-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(180px, 1fr));
+      gap: 12px;
+    }
+
+    .stat-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+    }
+
+    .stat-title {
+      font-size: 12px;
+      color: #64748b;
+      margin-bottom: 6px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-value {
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+
+    @media (max-width: 860px) {
+      .sim-stats {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>
   <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.20.0/matter.min.js"></script>
 </head>
 <body>
   <div class="container">
@@ -170,9 +259,42 @@
         <svg id="lcoe" viewBox="0 0 1100 520"></svg>
       </div>
     </div>
+
+    <div class="section">
+      <h2>3) Waste Collection Simulation Prototype</h2>
+      <div class="sim-shell">
+        <div class="sim-controls">
+          <button id="simStart" class="active">Start</button>
+          <button id="simPause">Pause</button>
+          <button id="simReset">Reset</button>
+          <span class="pill">Spawn intensity <input id="simIntensity" type="range" min="0.5" max="3" step="0.1" value="1.2"></span>
+          <span class="pill">Nuclear = toxic barrel stacks</span>
+          <span class="pill">Wind = blade-composite shards</span>
+          <span class="pill">Solar = broken panel pieces</span>
+        </div>
+        <div class="sim-stage">
+          <canvas id="wasteCanvas" width="1280" height="720"></canvas>
+        </div>
+        <div class="sim-stats">
+          <div class="stat-card">
+            <div class="stat-title">Nuclear collected / target (MTU from plot)</div>
+            <div class="stat-value" id="nuclearStat">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-title">Wind collected / target (scaled tons)</div>
+            <div class="stat-value" id="windStat">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-title">Solar collected / target (scaled tons)</div>
+            <div class="stat-value" id="solarStat">0</div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script src="energy_plots.js"></script>
+  <script src="waste_simulation.js"></script>
 </body>
 </html>
 
